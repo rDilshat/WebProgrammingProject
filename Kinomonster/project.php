@@ -4,11 +4,27 @@ declare(strict_types=1);
 
 require __DIR__ . '/config/movie_helpers.php';
 
-$movies = [];
+$heroOrder = ['fight-club', 'joker', 'no-country-for-old-men', 'blade-runner'];
+$heroMovies = [];
+$catalogMovies = [];
 $databaseError = false;
 
 try {
     $pdo = require __DIR__ . '/config/database.php';
+    $heroPlaceholders = implode(',', array_fill(0, count($heroOrder), '?'));
+    $heroStatement = $pdo->prepare(
+        "SELECT slug, title, description, poster, trailer_url
+         FROM movies
+         WHERE is_active = TRUE AND slug IN ($heroPlaceholders)"
+    );
+    $heroStatement->execute($heroOrder);
+    $heroBySlug = array_column($heroStatement->fetchAll(), null, 'slug');
+    foreach ($heroOrder as $slug) {
+        if (isset($heroBySlug[$slug])) {
+            $heroMovies[] = $heroBySlug[$slug];
+        }
+    }
+
     $statement = $pdo->query(
         'SELECT id, slug, title, description, duration_min, release_year, poster, trailer_url
          FROM movies
@@ -16,11 +32,11 @@ try {
          ORDER BY created_at DESC
          LIMIT 14'
     );
-    $movies = $statement->fetchAll();
+    $catalogMovies = $statement->fetchAll();
 
     $genreNames = [];
-    if ($movies !== []) {
-        $movieIds = array_column($movies, 'id');
+    if ($catalogMovies !== []) {
+        $movieIds = array_column($catalogMovies, 'id');
         $placeholders = implode(',', array_fill(0, count($movieIds), '?'));
         $genreStatement = $pdo->prepare(
             "SELECT mg.movie_id, g.name
@@ -38,19 +54,6 @@ try {
     error_log($exception->getMessage());
     $databaseError = true;
 }
-
-$heroOrder = ['fight-club', 'joker', 'no-country-for-old-men', 'blade-runner'];
-$moviesBySlug = [];
-foreach ($movies as $movie) {
-    $moviesBySlug[$movie['slug']] = $movie;
-}
-$heroMovies = [];
-foreach ($heroOrder as $slug) {
-    if (isset($moviesBySlug[$slug])) {
-        $heroMovies[] = $moviesBySlug[$slug];
-    }
-}
-$catalogMovies = $movies;
 ?>
 <!DOCTYPE html>
 <html>

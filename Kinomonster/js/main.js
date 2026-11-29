@@ -99,8 +99,9 @@ fetch(authStatusUrl, {
     document.body.classList.add("auth-status-ready");
   });
 
-if (heroSection) {
-  const slides = heroSection.querySelectorAll(".hero > li");
+const slides = heroSection?.querySelectorAll(".hero > li") ?? [];
+
+if (slides.length > 0) {
   const dots = heroSection.querySelectorAll(
     ".next-main-slider-dots > span"
   );
@@ -121,11 +122,12 @@ if (heroSection) {
   // Показываем первый слайд
   showSlide();
 
-  // Автоматическое переключение
-  setInterval(() => {
-    activeSlide = (activeSlide + 1) % slides.length;
-    showSlide();
-  }, interval);
+  if (slides.length > 1) {
+    setInterval(() => {
+      activeSlide = (activeSlide + 1) % slides.length;
+      showSlide();
+    }, interval);
+  }
 
   // Переключение по точкам
   dots.forEach((dot, index) => {
@@ -134,37 +136,28 @@ if (heroSection) {
       showSlide();
     });
   });
+}
 
-  // Затемнение изображения и шапки при прокрутке
-  const checkpoint = 600;
+const desktopHeader = document.querySelector(".header-nav");
+const slideImages = heroSection?.querySelectorAll(".main-slider-img") ?? [];
+const scrollCheckpoint = 600;
+const headerCheckpoint = slideImages.length > 0 ? scrollCheckpoint : 0;
 
-  window.addEventListener("scroll", () => {
-    const currentScroll = window.scrollY;
-    const header = document.querySelector(".header-nav");
+function updateHeaderOnScroll() {
+  const currentScroll = window.scrollY;
 
-    let background = "transparent";
-    let opacity = 1;
+  if (desktopHeader) {
+    desktopHeader.style.background = currentScroll > headerCheckpoint ? "#000" : "transparent";
+  }
 
-    if (currentScroll <= checkpoint) {
-      opacity = 1 - currentScroll / checkpoint;
-    } else {
-      background = "#000";
-      opacity = 0;
-    }
-
-    if (header) {
-      header.style.background = background;
-    }
-
-    slides.forEach((slide) => {
-      const image = slide.querySelector("img");
-
-      if (image) {
-        image.style.opacity = String(opacity);
-      }
-    });
+  const opacity = Math.max(0, 1 - currentScroll / scrollCheckpoint);
+  slideImages.forEach((image) => {
+    image.style.opacity = String(opacity);
   });
 }
+
+window.addEventListener("scroll", updateHeaderOnScroll);
+updateHeaderOnScroll();
 
 // Мобильное меню
 const menuButton = document.querySelector(".mobile-btn");
