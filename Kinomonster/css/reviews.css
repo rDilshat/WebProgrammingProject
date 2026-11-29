@@ -1,0 +1,24 @@
+.review-form {
+  max-width: 48rem;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 12px 18px;
+}
+
+.review-form .small-button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+@media (max-width: 600px) {
+  .review-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .review-form #review-rating {
+    max-width: 8rem;
+  }
+
+  .review-form .small-button {
+    grid-column: 1;
+  }
+}
