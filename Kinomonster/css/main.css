@@ -1258,6 +1258,14 @@ button:hover {
   transition: color 200ms;
 }
 
+.admin-sidebar a.admin-link-active {
+  color: #ff501a;
+}
+
+.admin-sidebar nav + .admin-title {
+  margin-top: 28px;
+}
+
 .admin-sidebar a:hover {
   color: #f44336;
 }
@@ -1365,11 +1373,13 @@ button:hover {
   padding: 0 14px;
 }
 
-.admin-movie-actions .danger-button {
+.admin-movie-actions .danger-button,
+.data-table .danger-button {
   background-color: #8e2c1a;
 }
 
-.admin-movie-actions .danger-button:hover {
+.admin-movie-actions .danger-button:hover,
+.data-table .danger-button:hover {
   background-color: #b13d24;
 }
 

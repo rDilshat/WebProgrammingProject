@@ -211,6 +211,24 @@ if (!$databaseError && $isAdmin) {
                 exit;
             }
 
+            // Полное удаление фильма. Жанры, сеансы, брони, места и отзывы
+            // удаляются каскадно (ON DELETE CASCADE в schema.sql).
+            if ($action === 'remove_movie') {
+                $movieId = filter_var(movieAdminPostString('movie_id'), FILTER_VALIDATE_INT);
+                if ($movieId === false || $movieId < 1) {
+                    throw new InvalidArgumentException('Select a valid movie.');
+                }
+
+                $statement = $pdo->prepare('DELETE FROM movies WHERE id = :id');
+                $statement->bindValue(':id', $movieId, PDO::PARAM_INT);
+                $statement->execute();
+                if ($statement->rowCount() !== 1) {
+                    throw new InvalidArgumentException('That movie no longer exists.');
+                }
+                header('Location: admin-movies.php?status=removed#movie-list');
+                exit;
+            }
+
             if ($action === 'delete_movie' || $action === 'restore_movie') {
                 $movieId = filter_var(movieAdminPostString('movie_id'), FILTER_VALIDATE_INT);
                 if ($movieId === false || $movieId < 1) {
@@ -417,6 +435,7 @@ if (!$databaseError && $isAdmin) {
             'updated' => 'Movie updated successfully.',
             'deleted' => 'Movie deactivated. Its bookings and history were preserved.',
             'restored' => 'Movie restored to the active catalog.',
+            'removed' => 'Movie deleted permanently together with its showtimes, bookings and reviews.',
             'showtime_created' => 'Showtime added successfully.',
             'showtime_deleted' => 'Showtime removed.',
         ];
@@ -553,6 +572,18 @@ $csrfToken = (string) ($_SESSION['movie_admin_csrf'] ?? '');
   <?php else: ?>
     <div class="admin-layout">
       <aside class="admin-sidebar">
+        <p class="admin-title">ADMIN PANEL</p>
+        <nav aria-label="Admin navigation">
+          <ul>
+            <li><a href="pages/admin.php#dashboard">Dashboard</a></li>
+            <li><a href="pages/admin.php#users">Users</a></li>
+            <li><a href="pages/admin.php#bookings">Bookings</a></li>
+            <li><a href="admin-movies.php" class="admin-link-active" aria-current="page">Movies</a></li>
+            <li><a href="pages/admin-reports.php">Reports</a></li>
+            <li><a href="pages/logout.php">Logout</a></li>
+          </ul>
+        </nav>
+
         <p class="admin-title">MOVIE MANAGEMENT</p>
         <nav aria-label="Movie management navigation">
           <ul>
@@ -564,7 +595,6 @@ $csrfToken = (string) ($_SESSION['movie_admin_csrf'] ?? '');
               <li><a href="#showtime-form">Manage showtimes</a></li>
             <?php endif; ?>
             <li><a href="#movie-list">All movies</a></li>
-            <li><a href="pages/admin.php">Main admin panel</a></li>
           </ul>
         </nav>
       </aside>
@@ -710,6 +740,12 @@ $csrfToken = (string) ($_SESSION['movie_admin_csrf'] ?? '');
                       <button type="submit" class="<?= $movie['is_active'] ? 'danger-button' : 'secondary-button' ?>">
                         <?= $movie['is_active'] ? 'DEACTIVATE' : 'RESTORE' ?>
                       </button>
+                    </form>
+                    <form method="post" data-movie-action="remove">
+                      <input type="hidden" name="csrf_token" value="<?= movieAdminEscape($csrfToken) ?>">
+                      <input type="hidden" name="movie_id" value="<?= (int) $movie['id'] ?>">
+                      <input type="hidden" name="action" value="remove_movie">
+                      <button type="submit" class="danger-button">DELETE</button>
                     </form>
                   </td>
                 </tr>

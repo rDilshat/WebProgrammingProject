@@ -1,9 +1,12 @@
 document.querySelectorAll('form[data-movie-action]').forEach((form) => {
   form.addEventListener("submit", (event) => {
     const action = form.dataset.movieAction;
-    const message = action === "deactivate"
-      ? "Deactivate this movie? It will disappear from the public catalog, but its booking history will be preserved."
-      : "Restore this movie to the public catalog?";
+    const messages = {
+      deactivate: "Deactivate this movie? It will disappear from the public catalog, but its booking history will be preserved.",
+      restore: "Restore this movie to the public catalog?",
+      remove: "Delete this movie permanently? Its showtimes, bookings and reviews will be deleted too. This cannot be undone.",
+    };
+    const message = messages[action];
     if (!window.confirm(message)) {
       event.preventDefault();
     }
