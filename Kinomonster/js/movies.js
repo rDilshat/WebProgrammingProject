@@ -43,7 +43,7 @@ if (searchForm) {
     const detailsLink = document.createElement("a");
     detailsLink.className = "text-button";
     detailsLink.href = `movie.php?id=${encodeURIComponent(movie.slug)}`;
-    detailsLink.textContent = "VIEW DETAILS";
+    detailsLink.textContent = "WATCH NOW";
 
     article.append(posterLink, title, meta, detailsLink);
     return article;

@@ -162,7 +162,7 @@ try {
               <a href="movie.php?id=<?= urlencode($movie['slug']) ?>"><img src="../photos/<?= htmlspecialchars($movie['poster'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($movie['title'], ENT_QUOTES, 'UTF-8') ?> poster"></a>
               <h2><?= htmlspecialchars($movie['title'], ENT_QUOTES, 'UTF-8') ?></h2>
               <p><?= htmlspecialchars(isset($genreNames[(int) $movie['id']]) ? implode(', ', $genreNames[(int) $movie['id']]) : '', ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars((string) $movie['duration_min'], ENT_QUOTES, 'UTF-8') ?> min<?= $movie['release_year'] ? ' · ' . htmlspecialchars((string) $movie['release_year'], ENT_QUOTES, 'UTF-8') : '' ?></p>
-              <a class="text-button" href="movie.php?id=<?= urlencode($movie['slug']) ?>">VIEW DETAILS</a>
+              <a class="text-button" href="movie.php?id=<?= urlencode($movie['slug']) ?>">WATCH NOW</a>
             </article>
           <?php endforeach; ?>
         </div>

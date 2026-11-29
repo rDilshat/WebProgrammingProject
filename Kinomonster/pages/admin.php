@@ -44,24 +44,54 @@ try {
             exit;
         }
 
+        // Удаление пользователя: нельзя удалить себя и других администраторов.
+        // Брони, места и отзывы пользователя удаляются каскадно (ON DELETE CASCADE).
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_user') {
+            $userId = (int) ($_POST['user_id'] ?? 0);
+
+            if ($userId === (int) $_SESSION['user']['id']) {
+                header('Location: admin.php?status=user_self#users');
+                exit;
+            }
+
+            $statement = $pdo->prepare("DELETE FROM users WHERE id = :id AND role = 'user'");
+            $statement->execute(['id' => $userId]);
+
+            header('Location: admin.php?status=' . ($statement->rowCount() === 1 ? 'user_deleted' : 'user_denied') . '#users');
+            exit;
+        }
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $bookingId = (int) ($_POST['booking_id'] ?? 0);
             $status = (string) ($_POST['status'] ?? '');
 
             if ($bookingId > 0 && in_array($status, $statuses, true)) {
-                $pdo->beginTransaction();
-                $statement = $pdo->prepare('UPDATE bookings SET status = :status WHERE id = :id');
-                $statement->execute(['status' => $status, 'id' => $bookingId]);
-                $statement = $pdo->prepare(
-                    'UPDATE booking_seats
-                     SET is_active = :is_active
-                     WHERE booking_id = :booking_id'
-                );
-                $statement->execute([
-                    'is_active' => $status !== 'cancelled',
-                    'booking_id' => $bookingId,
-                ]);
-                $pdo->commit();
+                try {
+                    $pdo->beginTransaction();
+                    $statement = $pdo->prepare('UPDATE bookings SET status = :status WHERE id = :id');
+                    $statement->execute(['status' => $status, 'id' => $bookingId]);
+                    $statement = $pdo->prepare(
+                        'UPDATE booking_seats
+                         SET is_active = :is_active
+                         WHERE booking_id = :booking_id'
+                    );
+                    $statement->execute([
+                        // PDO передаёт false как пустую строку, поэтому boolean пишем текстом
+                        'is_active' => $status !== 'cancelled' ? 'true' : 'false',
+                        'booking_id' => $bookingId,
+                    ]);
+                    $pdo->commit();
+                } catch (PDOException $exception) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    // 23505: места этой брони уже занял кто-то другой
+                    if ($exception->getCode() !== '23505') {
+                        throw $exception;
+                    }
+                    header('Location: admin.php?status=seats_taken#bookings');
+                    exit;
+                }
                 header('Location: admin.php?status=updated#bookings');
             } else {
                 header('Location: admin.php?status=invalid#bookings');
@@ -108,9 +138,17 @@ if ($databaseError) {
 
 $messages = [
     'updated' => ['success', 'Booking status has been updated.'],
+    'seats_taken' => ['error', 'This booking cannot be restored: some of its seats are already booked by another user.'],
     'invalid' => ['error', 'Please choose a valid booking and status.'],
 ];
 $message = $messages[$_GET['status'] ?? ''] ?? null;
+
+$userMessages = [
+    'user_deleted' => ['success', 'User has been deleted together with their bookings and reviews.'],
+    'user_self' => ['error', 'You cannot delete your own account.'],
+    'user_denied' => ['error', 'This user cannot be deleted (administrators cannot be deleted).'],
+];
+$userMessage = $userMessages[$_GET['status'] ?? ''] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -122,6 +160,7 @@ $message = $messages[$_GET['status'] ?? ''] ?? null;
   <link rel="stylesheet" href="../css/header.css">
   <link rel="stylesheet" href="../css/footer.css">
   <script src="../js/main.js" defer></script>
+  <script src="../js/admin.js" defer></script>
 </head>
 <body>
 <header>
@@ -185,8 +224,9 @@ $message = $messages[$_GET['status'] ?? ''] ?? null;
           <ul>
             <li><a href="#dashboard">Dashboard</a></li>
             <li><a href="#users">Users</a></li>
-            <li><a href="#movies">Movies</a></li>
             <li><a href="#bookings">Bookings</a></li>
+            <li><a href="../admin-movies.php">Movies</a></li>
+            <li><a href="admin-reports.php">Reports</a></li>
             <li><a href="logout.php">Logout</a></li>
           </ul>
         </nav>
@@ -238,6 +278,11 @@ $message = $messages[$_GET['status'] ?? ''] ?? null;
 
         <section class="account-panel" id="users">
           <p class="lbl-p">Users</p>
+
+          <?php if ($userMessage !== null): ?>
+            <p class="account-message <?= $userMessage[0] ?>" role="status"><?= e($userMessage[1]) ?></p>
+          <?php endif; ?>
+
           <div class="table-wrapper">
             <table class="data-table">
               <thead>
@@ -247,6 +292,7 @@ $message = $messages[$_GET['status'] ?? ''] ?? null;
                   <th scope="col">Email</th>
                   <th scope="col">Role</th>
                   <th scope="col">Registered</th>
+                  <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -257,6 +303,18 @@ $message = $messages[$_GET['status'] ?? ''] ?? null;
                     <td><?= e($user['email']) ?></td>
                     <td><?= e(ucfirst($user['role'])) ?></td>
                     <td><?= e(date('d.m.Y', strtotime($user['created_at']))) ?></td>
+                    <td>
+                      <?php if ($user['role'] === 'user'): ?>
+                        <form action="admin.php" method="post"
+                              data-confirm="Delete user <?= e($user['email']) ?>? Their bookings and reviews will be deleted too.">
+                          <input type="hidden" name="action" value="delete_user">
+                          <input type="hidden" name="user_id" value="<?= e((string) $user['id']) ?>">
+                          <button type="submit" class="small-button danger-button">DELETE</button>
+                        </form>
+                      <?php else: ?>
+                        —
+                      <?php endif; ?>
+                    </td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>
@@ -293,7 +351,7 @@ $message = $messages[$_GET['status'] ?? ''] ?? null;
                       <td><?= e(date('H:i', strtotime($booking['starts_at']))) ?></td>
                       <td><?= e($booking['seats']) ?></td>
                       <td>
-                        <form class="status-form" action="admin.php" method="post">
+                        <form class="status-form" action="admin.php" method="post" data-confirm-cancel>
                           <input type="hidden" name="booking_id" value="<?= e((string) $booking['id']) ?>">
                           <label class="visually-hidden" for="status-<?= e((string) $booking['id']) ?>">Status of booking #<?= e((string) $booking['id']) ?></label>
                           <select id="status-<?= e((string) $booking['id']) ?>" name="status">

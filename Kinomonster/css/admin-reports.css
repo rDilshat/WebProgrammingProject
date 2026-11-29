@@ -1,9 +1,5 @@
 /* Admin — Reports page */
 
-.admin-sidebar a.admin-link-active {
-  color: #ff501a;
-}
-
 .report-index ol {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

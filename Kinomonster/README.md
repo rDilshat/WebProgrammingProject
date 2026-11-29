@@ -1,5 +1,7 @@
 # KinoMonster
 
+A cinema website: browse movies, watch trailers, book seats for a showtime, leave reviews. Administrators manage movies, showtimes, users and bookings and see statistical reports.
+
 ## Requirements
 
 - PHP 8.1 or newer with `pdo_pgsql` enabled
@@ -9,16 +11,29 @@
 
 Each developer should use their own local PostgreSQL database. Do not commit database passwords.
 
-1. Create a PostgreSQL login role named `kinomonster_app`.
-2. Create a database named `kinomonster` with `kinomonster_app` as its owner.
-3. Run [`database/schema.sql`](database/schema.sql) in that database.
-4. Copy the local configuration template:
+1. Create a PostgreSQL login role and database:
 
-   ```powershell
-   Copy-Item config/database.local.php.example config/database.local.php
+   ```sql
+   CREATE ROLE kinomonster_app LOGIN PASSWORD '12345';
+   CREATE DATABASE kinomonster OWNER kinomonster_app;
    ```
 
-5. Put the local database password in `config/database.local.php`. This file is ignored by Git.
+2. Create the tables and load the test data (from the `Kinomonster` directory):
+
+   ```bash
+   psql -h 127.0.0.1 -U kinomonster_app -d kinomonster -f database/schema.sql
+   psql -h 127.0.0.1 -U kinomonster_app -d kinomonster -f database/seed.sql
+   ```
+
+   `schema.sql` recreates all tables from scratch, so run it again (together with `seed.sql`) whenever you need a clean database.
+
+3. Copy the local configuration template and put your database password in it (this file is ignored by Git):
+
+   ```bash
+   cp config/database.local.php.example config/database.local.php
+   ```
+
+   Windows PowerShell: `Copy-Item config/database.local.php.example config/database.local.php`
 
 Example configuration:
 
@@ -30,40 +45,72 @@ return [
     'port' => '5432',
     'database' => 'kinomonster',
     'user' => 'kinomonster_app',
-    'password' => 'your-local-password',
+    'password' => '12345',
 ];
 ```
 
-If the `users` table was created by another PostgreSQL role, transfer ownership while connected as an administrator:
+## Run locally
 
-```sql
-ALTER TABLE public.users OWNER TO kinomonster_app;
-ALTER SEQUENCE public.users_id_seq OWNER TO kinomonster_app;
+From the `Kinomonster` directory:
+
+```bash
+php -m | grep pgsql        # should list pdo_pgsql
+php -S localhost:8000
 ```
 
-## User Profile and Admin Panel
+Open <http://localhost:8000/project.php>.
 
-`database/schema.sql` also adds the `role` column to `users` and creates the `bookings` table. If your database was created before, run the file again — it only adds what is missing:
+Live Server cannot execute the PHP endpoints, so use the PHP development server.
+
+## Test accounts
+
+Created by `database/seed.sql`:
+
+| Role | Email | Password |
+|---|---|---|
+| Administrator | admin@kinomonster.kz | Admin123! |
+| User | user@kinomonster.kz | User1234! |
+| Other users | e.g. dias@example.com | password123 |
+
+To make another account an administrator:
 
 ```sql
-\i database/schema.sql
+UPDATE users SET role = 'admin' WHERE email = 'someone@example.com';
 ```
 
-New users get the `user` role. To make an administrator, run in your database:
+Then log out and log in again.
 
-```sql
-UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
-```
+## Database
 
-Then log out and log in again — the ADMIN link appears in the menu and `pages/admin.php` opens.
+`database/schema.sql` — 10 related tables:
 
-## Movie Search and Management
+| Table | Purpose |
+|---|---|
+| `users` | accounts and roles (`user` / `admin`) |
+| `password_reset_tokens` | password reset links |
+| `genres` | movie genres |
+| `movies` | movies, posters, YouTube trailers |
+| `movie_genres` | movie ↔ genre (many-to-many) |
+| `halls` | cinema halls and capacity |
+| `showtimes` | sessions: movie, hall, time, price |
+| `bookings` | bookings and their status |
+| `booking_seats` | seats in a booking (one active seat per showtime) |
+| `reviews` | ratings 1–5 and comments |
 
-- `pages/search.php` supports live title search, genre filtering, sorting, and pagination through `api/movies.php`.
-- Administrators also get a **MOVIES ADMIN** link to `admin-movies.php` for creating and editing movies, genres, posters, and YouTube trailers.
-- Edit a movie and use **Manage showtimes** to add future sessions by hall, date/time, and price; those sessions appear on the movie page and enable seat booking.
-- Deactivating a movie hides it from the public catalog without deleting its showtimes or booking history; inactive movies can be restored.
-- These features use the existing `movies`, `genres`, `movie_genres`, `halls`, and `showtimes` tables. No schema migration or seed reload is needed if the database setup above has already been completed.
+`database/seed.sql` — test data: 27 movies with trailers, showtimes for the last 30 and next 14 days, users, bookings and reviews.
+
+`database/queries.sql` — 10 report queries (JOIN, LEFT JOIN, subqueries, aggregates, GROUP BY / HAVING, date-based statistics). They are shown in the admin panel → Reports.
+
+## Main pages
+
+- `project.php` — home page with carousel, trailers and movie catalog.
+- `pages/search.php` — live search, genre filter, sorting and pagination (`api/movies.php`, JSON).
+- `pages/movie.php` — movie details, trailer, showtime and seat selection, reviews (`api/reviews.php`, JSON).
+- `pages/profile.php` — user info, Edit Profile, booking history, Log Out.
+- Admin panel (administrators only, one sidebar menu):
+  - `pages/admin.php` — dashboard, users (delete), bookings (change status).
+  - `admin-movies.php` — create, edit, deactivate/restore and delete movies; manage showtimes.
+  - `pages/admin-reports.php` — 10 statistical reports.
 
 ## Local password reset
 
@@ -77,18 +124,6 @@ Reset links are single-use. Only a SHA-256 hash of each token is stored in the
 `password_reset_tokens` table. In production, send the same link by email instead
 of displaying it on the page.
 
-- `pages/profile.php` — user info, Edit Profile, booking history, Log Out.
-- `pages/admin.php` — dashboard, users, bookings with status change (administrators only).
+## Testing
 
-## Run locally
-
-From the `Kinomonster` directory:
-
-```powershell
-php -m | Select-String "pgsql"
-php -S localhost:8000
-```
-
-Open <http://localhost:8000/register.html>.
-
-The PHP module check should list `pdo_pgsql`. Live Server cannot execute the PHP endpoints, so use the PHP development server.
+Test cases are described in [`TESTING.md`](TESTING.md).
