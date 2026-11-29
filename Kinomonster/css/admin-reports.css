@@ -1,0 +1,52 @@
+/* Admin — Reports page */
+
+.admin-sidebar a.admin-link-active {
+  color: #ff501a;
+}
+
+.report-index ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 24px;
+  margin-top: 14px;
+  padding-left: 20px;
+  list-style: decimal;
+  color: #888;
+}
+
+.report-index a {
+  color: #fff;
+  transition: color 200ms;
+}
+
+.report-index a:hover {
+  color: #f44336;
+}
+
+.report {
+  scroll-margin-top: 80px;
+}
+
+.report-sql {
+  margin-top: 16px;
+}
+
+.report-sql summary {
+  cursor: pointer;
+  color: #a3a3a3;
+  transition: color 200ms;
+}
+
+.report-sql summary:hover {
+  color: #ff501a;
+}
+
+.report-sql pre {
+  margin-top: 10px;
+  padding: 14px;
+  overflow-x: auto;
+  background-color: #0c0b0b;
+  border-left: 3px solid #ff501a;
+  font-size: 14px;
+  line-height: 1.5;
+}
