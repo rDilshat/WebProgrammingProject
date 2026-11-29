@@ -1126,31 +1126,6 @@ button:hover {
   font: inherit;
 }
 
-.movie-form {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.movie-form-wide {
-  grid-column: 1 / -1;
-}
-
-.movie-form input[type="file"] {
-  height: auto;
-  padding: 10px 0;
-  background: transparent;
-}
-
-.account-form button {
-  grid-column: 1 / -1;
-  justify-self: start;
-  margin-top: 8px;
-}
-
-.inline-form {
-  display: inline;
-  margin-left: 8px;
-}
-
 .admin-movie-poster {
   width: 42px;
   height: 60px;
