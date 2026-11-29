@@ -189,10 +189,12 @@ try {
               <div class="database-poster-info">
                 <h2><?= htmlspecialchars($movie['title'], ENT_QUOTES, 'UTF-8') ?></h2>
                 <p><?= htmlspecialchars(isset($genreNames[(int) $movie['id']]) ? implode(', ', $genreNames[(int) $movie['id']]) : '', ENT_QUOTES, 'UTF-8') ?></p>
-                <a class="text-button" href="pages/movie.php?id=<?= urlencode($movie['slug']) ?>">WATCH NOW</a>
-                <?php if ($embedUrl !== null): ?>
-                  <a class="text-button" href="pages/movie.php?id=<?= urlencode($movie['slug']) ?>#trailer">WATCH TRAILER</a>
-                <?php endif; ?>
+                <div class="database-poster-actions">
+                  <a class="text-button" href="pages/movie.php?id=<?= urlencode($movie['slug']) ?>">WATCH NOW</a>
+                  <?php if ($embedUrl !== null): ?>
+                    <a class="text-button" href="pages/movie.php?id=<?= urlencode($movie['slug']) ?>#trailer">WATCH TRAILER</a>
+                  <?php endif; ?>
+                </div>
               </div>
             </article>
           <?php endforeach; ?>
