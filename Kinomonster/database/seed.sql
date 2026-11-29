@@ -4,7 +4,7 @@
 --   psql -h 127.0.0.1 -U kinomonster_app -d kinomonster -f database/seed.sql
 --
 -- Сеансы и брони считаются от сегодняшней даты, поэтому данные всегда «свежие»:
--- сеансы за последние 30 дней (для отчётов) и на 14 дней вперёд (для бронирования).
+-- сеансы за последние 30 дней (для отчётов) и на 60 дней вперёд (для бронирования).
 --
 -- Тестовые аккаунты:
 --   admin@kinomonster.kz  / Admin123!   (администратор)
@@ -125,7 +125,7 @@ INSERT INTO halls (name, capacity) VALUES
     ('VIP Hall', 24);
 
 -- Сеансы: у каждого фильма свои 2 времени показа, каждый день
--- с 30 дней назад до 14 дней вперёд. Зал зависит от фильма, цена — от зала.
+-- с 30 дней назад до 60 дней вперёд. Зал зависит от фильма, цена — от зала.
 INSERT INTO showtimes (movie_id, hall_id, starts_at, price)
 SELECT m.id,
        h.id,
@@ -189,7 +189,7 @@ FROM (VALUES
 ) AS v(slug, show_time)
 JOIN movies m ON m.slug = v.slug
 JOIN halls h ON h.id = (m.id % 3) + 1
-CROSS JOIN generate_series(CURRENT_DATE - 30, CURRENT_DATE + 14, INTERVAL '1 day') AS d;
+CROSS JOIN generate_series(CURRENT_DATE - 30, CURRENT_DATE + 60, INTERVAL '1 day') AS d;
 
 -- Пользователи (пароли захешированы password_hash)
 INSERT INTO users (first_name, last_name, email, password_hash, role, created_at) VALUES
